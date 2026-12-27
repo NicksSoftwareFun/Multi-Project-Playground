@@ -72,6 +72,9 @@ namespace TheBloom.Swarm
             if (stage == 0)
             {
                 if (Time.timeSinceLevelLoad < 12f) return;
+                // Only in missions made for the demo, not the quick-start game.
+                string mission = MissionManager.CurrentMission?.Name ?? "";
+                if (mission.IndexOf("Flock", StringComparison.OrdinalIgnoreCase) < 0 && !UnitRegistry.TryGetUnit("BDF AeroSentry", out Unit _)) return;
                 sentry = FindSentry();
                 if (sentry == null) return;
                 SpawnFlockNearTarget();
