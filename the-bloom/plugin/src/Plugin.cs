@@ -153,7 +153,7 @@ namespace TheBloom.Swarm
             FlockAltitude = cfg.Bind("Flock", "Altitude", 220f, "Flock height above ground on the way in, m.");
             FlockOrbitRadius = cfg.Bind("Flock", "OrbitRadius", 550f, "Flocks circle their target at this radius, m.");
             FlyerHitPoints = cfg.Bind("Flock", "HitPoints", 60f, "Skate hit points.");
-            CarrierAircraft = cfg.Bind("Flock", "CarrierAircraft", "CI-22", "Hidden stock aircraft that stands in for a flock so air defences can lock it.");
+            CarrierAircraft = cfg.Bind("Flock", "CarrierAircraft", "COIN", "jsonKey of the hidden stock aircraft (COIN is the CI-22 Cricket) that stands in for a flock so air defences can lock it.");
 
             RecordFolder = cfg.Bind("Record", "Folder", "", "Where recorded frames go. Empty means BloomFrames next to the game.");
             RecordWidth = cfg.Bind("Record", "Width", 1280, "Recorded frame width; height follows the screen's aspect.");

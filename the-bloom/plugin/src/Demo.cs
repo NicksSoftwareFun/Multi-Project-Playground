@@ -118,8 +118,8 @@ namespace TheBloom.Swarm
             switch (shot)
             {
                 case 0: // behind the gun, looking up at the flock
-                    e = gun - dir * 22f + side * 7f + Vector3.up * 5f;
-                    target = Vector3.Lerp(gun, flock, 0.85f);
+                    e = gun - dir * 30f + side * 9f + Vector3.up * 6f;
+                    target = Vector3.Lerp(gun, flock, 0.35f);
                     fov = 45f;
                     SetName("gun");
                     break;

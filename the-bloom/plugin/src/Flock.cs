@@ -114,7 +114,8 @@ namespace TheBloom.Swarm
         {
             try
             {
-                if (!Encyclopedia.Lookup.TryGetValue(Settings.CarrierAircraft.Value, out UnitDefinition def) || def == null || def.unitPrefab == null)
+                UnitDefinition def = FindCarrierDefinition(Settings.CarrierAircraft.Value);
+                if (def == null || def.unitPrefab == null)
                 {
                     BloomLog.Add($"Carrier aircraft {Settings.CarrierAircraft.Value} not found");
                     return null;
@@ -135,6 +136,21 @@ namespace TheBloom.Swarm
                 SwarmPlugin.Log.LogError("Carrier spawn failed: " + ex);
                 return null;
             }
+        }
+
+        private static UnitDefinition FindCarrierDefinition(string key)
+        {
+            if (Encyclopedia.Lookup != null && Encyclopedia.Lookup.TryGetValue(key, out UnitDefinition d) && d != null) return d;
+            var list = Encyclopedia.i != null ? Encyclopedia.i.aircraft : null;
+            if (list == null) return null;
+            AircraftDefinition lightest = null;
+            foreach (AircraftDefinition a in list)
+            {
+                if (a == null || a.unitPrefab == null) continue;
+                if (a.jsonKey == key || a.name == key || (a.unitName != null && a.unitName.Contains(key))) return a;
+                if (a.mass > 100f && (lightest == null || a.mass < lightest.mass)) lightest = a;
+            }
+            return lightest;
         }
 
         /// <summary>The carrier is invisible, silent, has no colliders and is moved by the flock.</summary>
