@@ -64,12 +64,12 @@ namespace TheBloom.Swarm
                     }
                     case CreatureState.Clinging:
                     {
-                        // Lunge and claw at the target.
+                        // Lunge and claw at the target from the ground. Feet stay down: no creature climbs onto a vehicle.
                         float lunge = Mathf.Sin(ph);
                         float yr = yaw * Mathf.Deg2Rad;
-                        p += new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr)) * (0.18f * lunge);
-                        p.y += 0.25f + 0.15f * Mathf.Max(0f, lunge);
-                        pitch = -18f - 12f * lunge;
+                        p += new Vector3(Mathf.Sin(yr), 0f, Mathf.Cos(yr)) * (0.15f * lunge);
+                        p.y += 0.04f * Mathf.Max(0f, lunge);
+                        pitch = -6f * Mathf.Max(0f, lunge);
                         break;
                     }
                     case CreatureState.Corpse:

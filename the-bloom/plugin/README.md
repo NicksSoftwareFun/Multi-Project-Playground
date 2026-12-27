@@ -8,7 +8,7 @@ BepInEx 5 plugin for Nuclear Option 0.35 that runs the small Bloom creatures as 
 - The crowd is a sphere fluid: each creature is a 0.9 m sphere pushed apart from its neighbours three times a frame, one layer deep. Columns squeeze down to 5 m on bridges.
 - Ground height comes from one batched raycast job per frame. Creatures swim at 35% speed in water.
 - A pack attacks the nearest valid target inside 600 m. Otherwise it heads for the nearest target on the map. Valid targets are ground vehicles, buildings up to armour tier 4, containers, pilots on foot, and aircraft on the ground. Nothing above 6,000 m.
-- Creatures take slots around a target's footprint and claw it. Each clinging creature takes 10% off a vehicle's top speed, down to 15%. Claws deal 1.25 damage per second per creature, divided by (1 + armour tier).
+- Creatures take slots on the ground around a target's footprint and claw it. They never climb onto vehicles. Each attacking creature takes 10% off a vehicle's top speed, down to 15%. Claws deal 1.25 damage per second per creature, divided by (1 + armour tier).
 - Vehicles moving faster than 5 m/s crush creatures under them.
 - Bullets hit creatures through a hook on the game's bullet step, so gun runs work. HE shells of blast 0.3 and up splash nearby creatures.
 - Every blast (bombs, missiles, shells, nukes) damages each creature by its own distance with the game's falloff. Hills block it.
