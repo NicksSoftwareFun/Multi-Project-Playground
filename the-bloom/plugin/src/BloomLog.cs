@@ -48,6 +48,8 @@ namespace TheBloom.Swarm
                 return;
             }
             if (Settings.WaveKey.Value.IsDown()) Director.ToggleAutoWaves();
+            if (Settings.RecordKey.Value.IsDown()) Recorder.Toggle();
+            if (Settings.FlockKey.Value.IsDown()) Demo.SpawnFlockNearTarget();
             if (Settings.SpawnKey.Value.IsDown())
             {
                 if (Director.TryGetAimPoint(out Vector3 p)) Director.SpawnWave(p, false);
@@ -57,7 +59,7 @@ namespace TheBloom.Swarm
 
         public static void Draw()
         {
-            if (Time.time < bannerUntil && !string.IsNullOrEmpty(banner))
+            if (Time.time < bannerUntil && !string.IsNullOrEmpty(banner) && !Recorder.Recording)
             {
                 if (bannerStyle == null)
                 {
@@ -66,7 +68,7 @@ namespace TheBloom.Swarm
                 }
                 GUI.Label(new Rect(0f, Screen.height * 0.18f, Screen.width, 40f), banner, bannerStyle);
             }
-            if (!visible) return;
+            if (!visible || Recorder.Recording) return;
             if (GameManager.gameState != GameState.SinglePlayer && GameManager.gameState != GameState.Multiplayer) return;
             window = GUILayout.Window(0x5B100, window, DrawWindow, "Bloom Log");
         }
@@ -80,6 +82,9 @@ namespace TheBloom.Swarm
               .Append(Settings.StressMode.Value ? " (stress)" : "")
               .Append("   packs ").Append(Director.Packs.Count)
               .Append("   corpses ").Append(Swarm.CorpseCount).Append('\n');
+            sb.Append("Flyers ").Append(Flocks.AliveCount).Append(" in ").Append(Flocks.All.Count)
+              .Append(" flocks   splatted ").Append(Flocks.Killed)
+              .Append(Recorder.Recording ? "   RECORDING " + Recorder.Frames : "").Append('\n');
             sb.Append("Sim ").Append(Director.SimMs.ToString("0.00")).Append(" ms (peak ")
               .Append(Director.SimMsPeak.ToString("0.0")).Append(")   draw ")
               .Append(SwarmRenderer.RenderMs.ToString("0.00")).Append(" ms\n");

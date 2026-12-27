@@ -7,10 +7,11 @@ using UnityEngine;
 namespace TheBloom.Swarm
 {
     [BepInPlugin(Guid, "The Bloom Swarm", Version)]
+    [DefaultExecutionOrder(32000)]
     public class SwarmPlugin : BaseUnityPlugin
     {
         public const string Guid = "nick.nuclearoption.thebloom.swarm";
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
 
         internal static SwarmPlugin Instance;
         internal static ManualLogSource Log;
@@ -23,7 +24,7 @@ namespace TheBloom.Swarm
             Log = Logger;
             Settings.Bind(Config);
             harmony = new Harmony(Guid);
-            foreach (System.Type t in new[] { typeof(BulletPatch), typeof(BlastPatch), typeof(SlowPatch) })
+            foreach (System.Type t in new[] { typeof(BulletPatch), typeof(BlastPatch), typeof(SlowPatch), typeof(AimPatch), typeof(CarrierRadarPatch) })
             {
                 try { harmony.CreateClassProcessor(t).Patch(); }
                 catch (System.Exception ex) { Log.LogError($"Patch {t.Name} failed: {ex}"); }
@@ -35,11 +36,14 @@ namespace TheBloom.Swarm
         {
             BloomLog.CheckKeys();
             Director.Tick(Time.deltaTime);
+            Demo.Tick();
         }
 
         private void LateUpdate()
         {
+            Demo.LateTick();
             SwarmRenderer.Draw();
+            FlockRenderer.Draw();
         }
 
         private void OnGUI()
@@ -89,6 +93,20 @@ namespace TheBloom.Swarm
         public static ConfigEntry<KeyboardShortcut> ClearKey;
         public static ConfigEntry<KeyboardShortcut> LogKey;
         public static ConfigEntry<KeyboardShortcut> WaveKey;
+        public static ConfigEntry<KeyboardShortcut> FlockKey;
+        public static ConfigEntry<KeyboardShortcut> RecordKey;
+
+        public static ConfigEntry<int> FlockSize;
+        public static ConfigEntry<float> FlockSpacing;
+        public static ConfigEntry<float> FlockSpeed;
+        public static ConfigEntry<float> FlockAltitude;
+        public static ConfigEntry<float> FlockOrbitRadius;
+        public static ConfigEntry<float> FlyerHitPoints;
+        public static ConfigEntry<string> CarrierAircraft;
+
+        public static ConfigEntry<string> RecordFolder;
+        public static ConfigEntry<int> RecordWidth;
+        public static ConfigEntry<int> RecordFps;
 
         public static int Cap => StressMode.Value ? StressCap.Value : LiveCap.Value;
 
@@ -126,6 +144,21 @@ namespace TheBloom.Swarm
             SpawnKey = cfg.Bind("Keys", "SpawnWave", new KeyboardShortcut(KeyCode.F9), "Spawn a wave on the ground where the camera looks.");
             ClearKey = cfg.Bind("Keys", "ClearSwarm", new KeyboardShortcut(KeyCode.F9, KeyCode.LeftShift), "Remove every swarm creature.");
             LogKey = cfg.Bind("Keys", "BloomLog", new KeyboardShortcut(KeyCode.F10), "Show or hide the Bloom Log.");
+            FlockKey = cfg.Bind("Keys", "SpawnFlock", new KeyboardShortcut(KeyCode.F8, KeyCode.LeftShift), "Spawn a Skate flock 3 km out, heading for the nearest target.");
+            RecordKey = cfg.Bind("Keys", "Record", new KeyboardShortcut(KeyCode.F11, KeyCode.LeftShift), "Start or stop recording frames.");
+
+            FlockSize = cfg.Bind("Flock", "FlockSize", 40, "Skates per flock.");
+            FlockSpacing = cfg.Bind("Flock", "Spacing", 14f, "Typical distance between Skates in a flock, m.");
+            FlockSpeed = cfg.Bind("Flock", "Speed", 42f, "Flock cruise speed, m/s.");
+            FlockAltitude = cfg.Bind("Flock", "Altitude", 220f, "Flock height above ground on the way in, m.");
+            FlockOrbitRadius = cfg.Bind("Flock", "OrbitRadius", 550f, "Flocks circle their target at this radius, m.");
+            FlyerHitPoints = cfg.Bind("Flock", "HitPoints", 60f, "Skate hit points.");
+            CarrierAircraft = cfg.Bind("Flock", "CarrierAircraft", "CI-22", "Hidden stock aircraft that stands in for a flock so air defences can lock it.");
+
+            RecordFolder = cfg.Bind("Record", "Folder", "", "Where recorded frames go. Empty means BloomFrames next to the game.");
+            RecordWidth = cfg.Bind("Record", "Width", 1280, "Recorded frame width; height follows the screen's aspect.");
+            RecordFps = cfg.Bind("Record", "Fps", 30, "Frames per second of game time while recording.");
+
             WaveKey = cfg.Bind("Keys", "ToggleAutoWaves", new KeyboardShortcut(KeyCode.F10, KeyCode.LeftShift), "Start or stop automatic waves at the last spawn point.");
         }
     }

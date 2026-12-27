@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>TheBloomSwarm</AssemblyName>
     <RootNamespace>TheBloom.Swarm</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <LangVersion>latest</LangVersion>
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -12,6 +12,11 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="res\skate_fly.bin.gz" LogicalName="skate_fly.bin.gz" />
+    <EmbeddedResource Include="res\Skate_albedo.png" LogicalName="Skate_albedo.png" />
+    <EmbeddedResource Include="res\Skate_glow.png" LogicalName="Skate_glow.png" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
@@ -30,6 +35,11 @@
     <Reference Include="lib\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="lib\UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="lib\Unity.Collections.dll" Private="false" />
+    <Reference Include="lib\UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="lib\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="lib\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="lib\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="lib\UnityEngine.ParticleSystemModule.dll" Private="false" />
     <Reference Include="lib\netstandard.dll" Private="false" />
   </ItemGroup>
 </Project>

@@ -135,6 +135,8 @@ namespace TheBloom.Swarm
             SwarmPlugin.Log.LogInfo($"Swarm renderer using {shader.name}");
         }
 
+        public static Shader FindLit() => FindShader("Universal Render Pipeline/Lit") ?? FindShader("Universal Render Pipeline/Simple Lit");
+
         private static Shader FindShader(string name)
         {
             Shader s = Shader.Find(name);

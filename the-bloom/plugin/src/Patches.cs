@@ -17,13 +17,27 @@ namespace TheBloom.Swarm
             ~((1 << PhysicsLayers.ExclusionZones) | (1 << PhysicsLayers.IgnoreCollisions) | (1 << PhysicsLayers.MusicArea));
 
         private static bool Prefix(BulletSim.Bullet __instance, WeaponInfo info, Unit owner,
-            ParticleEffectManager.PrefabEffect[] impactEffects, bool visualOnly, float deltaTime)
+            ParticleEffectManager.PrefabEffect[] impactEffects, bool visualOnly, float deltaTime, ref GlobalPosition targetPos)
         {
-            if (!Swarm.HasBounds || info == null) return true;
+            if (info == null) return true;
+            bool flyers = Flocks.AliveCount > 0;
+            if (!Swarm.HasBounds && !flyers) return true;
             Vector3 start = __instance.position.AsVector3();
             Vector3 seg = __instance.velocity * (1.5f * deltaTime);
-            int idx = Swarm.RaycastSegment(start, seg, out float t);
-            if (idx < 0) return true;
+
+            // Proximity fuses on rounds fired at a flock work off the nearest flyer.
+            if (flyers && __instance.target != null && Flocks.ByCarrier.TryGetValue(__instance.target, out Flock fl))
+            {
+                int near = Flocks.NearestMember(fl, start);
+                if (near >= 0) targetPos = new GlobalPosition(Flocks.Pos[near]);
+            }
+
+            float t = 1f, tf = 1f;
+            int fly = flyers ? Flocks.RaycastSegment(start, seg, out tf) : -1;
+            int idx = Swarm.HasBounds ? Swarm.RaycastSegment(start, seg, out t) : -1;
+            if (fly >= 0 && (idx < 0 || tf < t)) { idx = -1; t = tf; }
+            else fly = -1;
+            if (idx < 0 && fly < 0) return true;
 
             Vector3 origin = Datum.originPosition;
             Vector3 hitG = start + seg * t;
@@ -32,8 +46,9 @@ namespace TheBloom.Swarm
             // Something solid in front of the creature: let the game handle the bullet.
             if (Physics.Linecast(localStart, localHit, occluders, QueryTriggerInteraction.Ignore)) return true;
 
-            if (impactEffects != null && impactEffects.Length > (int)ImpactType.GroundHits && __instance.velocity.sqrMagnitude > 1f)
-                impactEffects[(int)ImpactType.GroundHits]?.Play(localHit, Quaternion.LookRotation(-__instance.velocity.normalized, Vector3.up));
+            int fx = fly >= 0 ? (int)ImpactType.ArmorHits : (int)ImpactType.GroundHits;
+            if (impactEffects != null && impactEffects.Length > fx && __instance.velocity.sqrMagnitude > 1f)
+                impactEffects[fx]?.Play(localHit, Quaternion.LookRotation(-__instance.velocity.normalized, Vector3.up));
 
             if (!visualOnly)
             {
@@ -41,7 +56,8 @@ namespace TheBloom.Swarm
                 float pierce = info.pierceDamage * __instance.velocity.sqrMagnitude / (mv * mv);
                 float dmg = pierce / Mathf.Max(0.01f, Settings.PierceTolerance.Value)
                           + info.blastDamage / Mathf.Max(0.01f, Settings.BlastTolerance.Value);
-                if (Swarm.Damage(idx, dmg)) Swarm.KilledByBullets++;
+                if (fly >= 0) Flocks.Damage(fly, dmg, __instance.velocity);
+                else if (Swarm.Damage(idx, dmg)) Swarm.KilledByBullets++;
                 // High explosive shells splash the creatures around the one they hit.
                 if (info.blastDamage >= 0.3f) SwarmBlast.Apply(info.blastDamage, hitG, false);
             }
@@ -59,7 +75,7 @@ namespace TheBloom.Swarm
     {
         private static void Postfix(float blastYield, Vector3 blastPosition)
         {
-            if (!Swarm.HasBounds) return;
+            if (!Swarm.HasBounds && Flocks.AliveCount == 0) return;
             if (NetworkManagerNuclearOption.i == null || !NetworkManagerNuclearOption.i.Server.Active) return;
             SwarmBlast.Apply(blastYield, blastPosition - Datum.originPosition, true);
         }
@@ -95,6 +111,8 @@ namespace TheBloom.Swarm
         public static void Apply(float yield, Vector3 center, bool log)
         {
             if (yield <= 0f) return;
+            int flyKills = Flocks.ApplyBlast(yield, center);
+            if (!Swarm.HasBounds) return;
             float p = Mathf.Pow(yield, 0.3333f);
             float range = 20f * p;
             float tol = Mathf.Max(0.01f, Settings.BlastTolerance.Value);

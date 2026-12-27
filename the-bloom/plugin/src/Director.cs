@@ -97,6 +97,7 @@ namespace TheBloom.Swarm
             foreach (Pack pack in Packs) UpdatePack(pack, dt);
 
             Swarm.Step(dt);
+            Flocks.Tick(dt);
             Targets.CountClingers();
             Swarm.UpdateCorpses();
             Terrain.Schedule();
@@ -116,6 +117,7 @@ namespace TheBloom.Swarm
         public static void ResetAll()
         {
             Swarm.ClearAll();
+            Flocks.Clear();
             foreach (Pack p in Packs) Roads.Use(p.Route, -1);
             Packs.Clear();
             Targets.Clear();
