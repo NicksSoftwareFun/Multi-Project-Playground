@@ -68,6 +68,8 @@ namespace TheBloom.Swarm
             for (int i = Capacity - 1; i >= 0; i--) free.Push(i);
         }
 
+        public static string Name(FactionHQ hq) => hq != null && hq.faction != null ? hq.faction.factionName : "none";
+
         public static FactionHQ BloomHQ()
         {
             FactionHQ target = Targets.TargetHQ;
@@ -127,6 +129,7 @@ namespace TheBloom.Swarm
                     new GlobalPosition(f.Anchor), Quaternion.Euler(0f, f.Heading, 0f), Vector3.zero, null, hq,
                     "Bloom Flock " + f.Id, 0.5f, 0.5f);
                 if (a == null) return null;
+                SwarmPlugin.Log.LogInfo($"Flock {f.Id} carrier {def.jsonKey} owned by {Name(hq)}, attacking {Name(Targets.TargetHQ)}");
                 ByCarrier[a] = f;
                 Hide(f, a);
                 return a;

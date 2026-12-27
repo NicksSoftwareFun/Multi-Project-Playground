@@ -49,6 +49,8 @@ namespace TheBloom.Swarm
         public static readonly List<TargetEntry> Entries = new List<TargetEntry>();
         public static readonly Dictionary<GroundVehicle, float> SlowFactor = new Dictionary<GroundVehicle, float>();
         public static FactionHQ TargetHQ;
+        /// <summary>Set by the demo: the faction the Bloom attacks, ahead of the config and the local player.</summary>
+        public static FactionHQ ForcedHQ;
         public static string TargetName = "none";
 
         private static readonly Dictionary<Unit, int> lookup = new Dictionary<Unit, int>();
@@ -76,11 +78,13 @@ namespace TheBloom.Swarm
             freeEntries.Clear();
             SlowFactor.Clear();
             TargetHQ = null;
+            ForcedHQ = null;
             nextRefresh = 0f;
         }
 
         private static FactionHQ ResolveHQ()
         {
+            if (ForcedHQ != null) return ForcedHQ;
             string name = Settings.TargetFaction.Value;
             if (!string.IsNullOrEmpty(name)) return FactionRegistry.HqFromName(name);
             if (GameManager.GetLocalHQ(out FactionHQ hq) && hq != null) return hq;
@@ -176,7 +180,7 @@ namespace TheBloom.Swarm
             }
         }
 
-        private static void Refresh()
+        public static void Refresh()
         {
             TargetHQ = ResolveHQ();
             TargetName = TargetHQ != null && TargetHQ.faction != null ? TargetHQ.faction.factionName : "none";

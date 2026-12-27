@@ -56,7 +56,7 @@ namespace TheBloom.Swarm
             {
                 Vector3 g = s.transform.position - Datum.originPosition;
                 float a = UnityEngine.Random.Range(0f, 360f) * Mathf.Deg2Rad;
-                c = g + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2600f;
+                c = g + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 1800f;
                 c.y = g.y + Settings.FlockAltitude.Value;
             }
             else if (!Director.TryGetAimPoint(out c)) { BloomLog.Add("No target and no ground under the camera for a flock"); return; }
@@ -77,7 +77,11 @@ namespace TheBloom.Swarm
                 if (mission.IndexOf("Flock", StringComparison.OrdinalIgnoreCase) < 0 && !UnitRegistry.TryGetUnit("BDF AeroSentry", out Unit _)) return;
                 sentry = FindSentry();
                 if (sentry == null) return;
+                // The Bloom attack the AeroSentry's side, so the flock belongs to the other side.
+                Targets.ForcedHQ = sentry.NetworkHQ;
+                Targets.Refresh();
                 SpawnFlockNearTarget();
+                nextDiag = 0f;
                 stage = 1;
                 stageStart = Time.time;
                 camOn = true;
@@ -85,6 +89,7 @@ namespace TheBloom.Swarm
                 SwarmPlugin.Log.LogInfo($"DEMO filming {duration:0} s around {sentry.definition.unitName}");
                 return;
             }
+            if (Time.time >= nextDiag) { nextDiag = Time.time + 3f; Diag(); }
             if (Time.time - stageStart > duration || (Flocks.All.Count == 0 && Time.time - stageStart > 8f))
             {
                 Recorder.Stop();
@@ -152,6 +157,41 @@ namespace TheBloom.Swarm
             eye = e.ToGlobalPosition();
             csm.mainCamera.transform.SetPositionAndRotation(eye.ToLocalPosition(), Quaternion.LookRotation(aim - eye.ToLocalPosition()));
             csm.mainCamera.fieldOfView = fov;
+        }
+
+        private static float nextDiag;
+        private static readonly System.Reflection.FieldInfo TurretTarget = typeof(Turret).GetField("target", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        /// <summary>One log line on what the gun and its side know about the flock.</summary>
+        private static void Diag()
+        {
+            try
+            {
+                if (sentry == null || Flocks.All.Count == 0) return;
+                Flock f = Flocks.All[0];
+                Vector3 g = sentry.transform.position - Datum.originPosition;
+                Vector3 d = f.Center - g;
+                string msg = $"DEMO diag t={Time.time - stageStart:0} range={d.magnitude:0} m alt={d.y:0} m alive={f.Members.Count} target={Flocks.Name(Targets.TargetHQ)} sentryHQ={Flocks.Name(sentry.NetworkHQ)}";
+                Aircraft c = f.Carrier;
+                if (c != null)
+                {
+                    bool tracked = false, known = false;
+                    if (sentry.NetworkHQ != null)
+                    {
+                        tracked = sentry.NetworkHQ.IsTargetBeingTracked(c);
+                        known = sentry.NetworkHQ.TryGetKnownPosition(c, out GlobalPosition _);
+                    }
+                    msg += $" carrierHQ={Flocks.Name(c.NetworkHQ)} disabled={c.disabled} speed={c.speed:0} radarAlt={c.radarAlt:0} tracked={tracked} known={known}";
+                }
+                else msg += " carrier=none";
+                foreach (Turret t in sentry.GetComponentsInChildren<Turret>(true))
+                {
+                    Unit tu = TurretTarget != null ? TurretTarget.GetValue(t) as Unit : null;
+                    msg += $" turret[{t.name}]={(tu != null ? tu.unitName : "-")}";
+                }
+                SwarmPlugin.Log.LogInfo(msg);
+            }
+            catch (Exception ex) { SwarmPlugin.Log.LogWarning("DEMO diag failed: " + ex.Message); }
         }
 
         private static void SetName(string n)
